@@ -45,13 +45,43 @@ Create a `.env` file inside the `server` directory using `.env.example` as a ref
 
 Add your MongoDB connection string and a secure JWT secret of at least 32 characters.
 Set `CLIENT_URL` to a comma-separated list of allowed frontend origins, such as
-`http://localhost:5173,https://nex-talk-theta.vercel.app`. Configure this variable
-in the backend hosting environment as well as in the local `.env` file.
+`http://localhost:5173,https://<your-render-frontend>.onrender.com`. Configure
+this variable in the backend hosting environment as well as in the local `.env`
+file.
 
 You can create `client/.env` from the provided example to configure the local Socket.IO URL.
-The Vercel deployment proxies `/api/*` and `/socket.io/*` to the Render backend,
-keeping browser requests on the frontend origin. Local development uses the
-`/api` Vite proxy and the Socket.IO URL in `client/.env`.
+Local development uses the `/api` Vite proxy and the Socket.IO URL in
+`client/.env`.
+
+## Deploy the frontend to Render
+
+Create a **Static Site** in Render and connect this repository. Use these settings:
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `client` |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+
+Add these environment variables to the Static Site before its first deploy:
+
+| Variable | Value |
+| --- | --- |
+| `VITE_API_URL` | `https://nextalk-backend-xax9.onrender.com/api` |
+| `VITE_SOCKET_URL` | `https://nextalk-backend-xax9.onrender.com` |
+
+Add a rewrite rule in the Static Site's **Redirects/Rewrites** settings so
+client-side routes load the app:
+
+| Source | Destination | Action |
+| --- | --- | --- |
+| `/*` | `/index.html` | Rewrite |
+
+After Render gives the frontend its `onrender.com` URL, update the backend's
+`CLIENT_URL` environment variable to include that exact origin (alongside any
+other origins you still need), then redeploy the backend. The backend must keep
+`NODE_ENV=production` so cross-site authentication cookies are sent securely.
+Changing either `VITE_*` setting requires a new frontend build/deploy.
 
 **4. Start the application**
 
