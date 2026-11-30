@@ -2,7 +2,13 @@ import { useEffect, useRef } from "react";
 import { useAuth } from "../../hooks/useAuth.js";
 import MessageBubble from "./MessageBubble.jsx";
 
-export default function MessageList({ messages }) {
+export default function MessageList({
+  messages,
+  onEdit,
+  onDeleteForMe,
+  onDeleteForEveryone,
+  onError,
+}) {
   const { user } = useAuth();
   const bottomRef = useRef(null);
   useEffect(() => {
@@ -14,7 +20,13 @@ export default function MessageList({ messages }) {
         <MessageBubble
           key={message._id}
           message={message}
-          own={message.senderId._id === user._id}
+          own={(typeof message.senderId === "string"
+            ? message.senderId
+            : message.senderId?._id) === user._id}
+          onEdit={onEdit}
+          onDeleteForMe={onDeleteForMe}
+          onDeleteForEveryone={onDeleteForEveryone}
+          onError={onError}
         />
       ))}
       <div ref={bottomRef} />

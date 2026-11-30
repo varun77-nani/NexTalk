@@ -27,6 +27,15 @@ export default function Chat() {
         onTyping={chat.updateTyping}
         onBack={() => chat.setActiveConversation(null)}
         onError={setPageError}
+        onEdit={(messageId, content) =>
+          chat.updateMessage("message:edit", { messageId, content })
+        }
+        onDeleteForMe={(messageId) =>
+          chat.updateMessage("message:delete-for-me", { messageId })
+        }
+        onDeleteForEveryone={(messageId) =>
+          chat.updateMessage("message:delete-for-everyone", { messageId })
+        }
       />
       {(pageError || chat.error) && (
         <div className="toast" role="alert">

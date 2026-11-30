@@ -4,6 +4,7 @@ import EmptyState from "../common/EmptyState.jsx";
 import MessageInput from "./MessageInput.jsx";
 import MessageList from "./MessageList.jsx";
 import TypingIndicator from "./TypingIndicator.jsx";
+import { useSocket } from "../../hooks/useSocket.js";
 
 export default function ChatWindow({
   conversation,
@@ -13,8 +14,12 @@ export default function ChatWindow({
   onTyping,
   onBack,
   onError,
+  onEdit,
+  onDeleteForMe,
+  onDeleteForEveryone,
 }) {
   const { user } = useAuth();
+  const { onlineUsers } = useSocket();
   if (!conversation) {
     return (
       <main className="chat-main">
@@ -33,19 +38,35 @@ export default function ChatWindow({
   const title = conversation.isGroup
     ? conversation.groupName
     : other?.username || "Conversation";
+  const isOnline =
+    !conversation.isGroup && Boolean(other && onlineUsers.includes(other._id));
   return (
     <main className="chat-main">
       <header className="chat-header">
         <button className="chat-back-button" type="button" onClick={onBack}>
           Back
         </button>
-        <Avatar user={other || { username: title }} />
+        <Avatar user={other || { username: title }} online={isOnline} />
         <div>
           <strong>{title}</strong>
-          <span>{other?.lastSeen ? "NexTalk" : "Conversation"}</span>
+          <span>
+            {isOnline
+              ? "Online"
+              : conversation.isGroup
+                ? "Group conversation"
+                : other?.lastSeen
+                  ? "NexTalk"
+                  : "Conversation"}
+          </span>
         </div>
       </header>
-      <MessageList messages={messages} />
+      <MessageList
+        messages={messages}
+        onEdit={onEdit}
+        onDeleteForMe={onDeleteForMe}
+        onDeleteForEveryone={onDeleteForEveryone}
+        onError={onError}
+      />
       <TypingIndicator
         visible={Boolean(typingUser && typingUser !== user._id)}
         username={typingPerson?.username}

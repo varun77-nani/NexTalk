@@ -16,15 +16,26 @@ export function SocketProvider({ children }) {
       return undefined;
     }
     const online = ({ userId }) =>
-      setOnlineUsers((current) => [...new Set([...current, userId])]);
+      setOnlineUsers((current) =>
+        userId === user._id
+          ? current
+          : [...new Set([...current, userId])],
+      );
     const offline = ({ userId }) =>
       setOnlineUsers((current) => current.filter((id) => id !== userId));
+    const syncOnlineUsers = ({ userIds = [] }) =>
+      setOnlineUsers([...new Set(userIds.filter((userId) => userId !== user._id))]);
+    const disconnected = () => setOnlineUsers([]);
     socket.on("presence:online", online);
     socket.on("presence:offline", offline);
+    socket.on("presence:list", syncOnlineUsers);
+    socket.on("disconnect", disconnected);
     socket.connect();
     return () => {
       socket.off("presence:online", online);
       socket.off("presence:offline", offline);
+      socket.off("presence:list", syncOnlineUsers);
+      socket.off("disconnect", disconnected);
       socket.disconnect();
     };
   }, [socket, user]);

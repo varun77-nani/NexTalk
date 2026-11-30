@@ -4,6 +4,7 @@ import { searchUsers } from "../../api/userApi.js";
 import { useAuth } from "../../hooks/useAuth.js";
 import Avatar from "../common/Avatar.jsx";
 import ConversationItem from "./ConversationItem.jsx";
+import { useSocket } from "../../hooks/useSocket.js";
 
 export default function Sidebar({
   conversations,
@@ -13,6 +14,7 @@ export default function Sidebar({
   onError,
 }) {
   const { user, logout } = useAuth();
+  const { onlineUsers } = useSocket();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const searchRequest = useRef(0);
@@ -72,7 +74,11 @@ export default function Sidebar({
         <div className="search-results">
           {results.map((person) => (
             <button key={person._id} onClick={() => startConversation(person)}>
-              <Avatar user={person} size="small" />
+              <Avatar
+                user={person}
+                size="small"
+                online={onlineUsers.includes(person._id)}
+              />
               <span>{person.username}</span>
             </button>
           ))}

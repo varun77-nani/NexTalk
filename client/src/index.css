@@ -89,12 +89,13 @@ button:disabled {
   font-weight: 600;
 }
 .avatar {
+  position: relative;
   width: 42px;
   height: 42px;
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 50%;
   color: #5854c7;
   background: #e8e7ff;
@@ -103,7 +104,23 @@ button:disabled {
 .avatar img {
   width: 100%;
   height: 100%;
+  border-radius: 50%;
   object-fit: cover;
+}
+.avatar.is-online::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #27b36a;
+  content: "";
+}
+.avatar-small.is-online::after {
+  width: 9px;
+  height: 9px;
 }
 .avatar-small {
   width: 32px;
@@ -201,6 +218,18 @@ button:disabled {
   font-size: 10px;
   white-space: nowrap;
 }
+.unread-count {
+  min-width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: #fff;
+  background: #6b63d9;
+  font-size: 11px;
+  font-weight: 700;
+}
 .sidebar-hint {
   padding: 5px 12px;
   color: #8b93a5;
@@ -245,6 +274,7 @@ button:disabled {
   justify-content: flex-end;
 }
 .message-bubble {
+  position: relative;
   max-width: min(72%, 520px);
   padding: 11px 14px 8px;
   border-radius: 14px 14px 14px 4px;
@@ -262,11 +292,107 @@ button:disabled {
   font-size: 14px;
   line-height: 1.5;
 }
+.message-bubble p.deleted-message {
+  opacity: 0.75;
+  font-style: italic;
+}
 .message-bubble time {
-  display: block;
   opacity: 0.68;
-  text-align: right;
   font-size: 10px;
+}
+.message-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 13px;
+}
+.edited-label {
+  opacity: 0.68;
+  font-size: 10px;
+  font-style: italic;
+}
+.message-status {
+  color: #8e95a5;
+  font-size: 12px;
+  line-height: 1;
+}
+.message-status.is-read {
+  color: #68a6ec;
+}
+.message-actions {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  z-index: 1;
+}
+.message-actions summary {
+  width: 23px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: inherit;
+  cursor: pointer;
+  font-size: 11px;
+  list-style: none;
+  opacity: 0.65;
+}
+.message-actions summary::-webkit-details-marker {
+  display: none;
+}
+.message-actions summary:hover,
+.message-actions[open] summary {
+  background: #00000012;
+  opacity: 1;
+}
+.message-actions-menu {
+  position: absolute;
+  top: 22px;
+  right: 0;
+  min-width: 150px;
+  display: grid;
+  padding: 4px;
+  border: 1px solid #e8ebf2;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 22px #18203520;
+}
+.message-actions-menu button,
+.message-edit-form button {
+  border: 0;
+  border-radius: 5px;
+  padding: 7px 9px;
+  color: #343b50;
+  background: transparent;
+  text-align: left;
+  font-size: 12px;
+}
+.message-actions-menu button:hover,
+.message-edit-form button:hover {
+  background: #f0efff;
+}
+.message-edit-form {
+  display: grid;
+  gap: 7px;
+}
+.message-edit-form textarea {
+  width: 100%;
+  min-width: 220px;
+  resize: vertical;
+  border: 1px solid #dedff1;
+  border-radius: 7px;
+  padding: 8px;
+  font: inherit;
+}
+.message-edit-form > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.message-edit-form button[type="submit"] {
+  color: #fff;
+  background: #6b63d9;
 }
 .typing-indicator {
   min-height: 22px;
