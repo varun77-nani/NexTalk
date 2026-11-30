@@ -1,128 +1,131 @@
 # NexTalk
 
-NexTalk is a real-time messaging application built using the MERN stack and Socket.IO. It allows users to communicate through chat, with support for online status and typing indicators.
+NexTalk is a real-time chat application built using the MERN stack and Socket.IO. Users can chat with each other, see online status and get typing updates.
 
-The project has two separate applications: a React frontend and a Node.js backend. Both can be developed and deployed independently.
+The project has two separate parts: a React frontend and a Node.js backend. Both can be developed and deployed independently.
 
 ## Tech Stack
 
 - **Frontend:** React, Vite
 - **Backend:** Node.js, Express.js
 - **Database:** MongoDB, Mongoose
-- **Real-time communication:** Socket.IO
-- **Authentication:** JWT with HttpOnly cookies
+- **Real-time:** Socket.IO
+- **Authentication:** JWT, HttpOnly cookies, Firebase Google Sign-In
 
 ## Prerequisites
 
-Make sure you have the following installed:
-
 - Node.js 20 or later
 - npm
-- MongoDB (local installation or MongoDB Atlas)
+- MongoDB or MongoDB Atlas
 
 ## Getting Started
 
-**1. Clone the repository**
+### 1. Clone the repository
 
-```sh
-git clone <your-repository-url>
+```bash
+git clone https://github.com/varun77-nani/NexTalk
 cd NexTalk
 ```
 
-**2. Install dependencies**
+### 2. Install dependencies
 
 Run these commands from the project root:
 
-```sh
+```bash
 npm install
 npm --prefix client install
 npm --prefix server install
 ```
 
-**3. Configure environment variables**
+### 3. Environment Setup
 
-Create a `.env` file inside the `server` directory using `.env.example` as a reference.
+Create a `.env` file inside the `server` folder using `.env.example` as a reference.
 
-Add your MongoDB connection string and a secure JWT secret of at least 32 characters.
-Set `CLIENT_URL` to a comma-separated list of allowed frontend origins, such as
-`http://localhost:5173,https://<your-render-frontend>.onrender.com`. Configure
-this variable in the backend hosting environment as well as in the local `.env`
-file.
+Configure the following:
 
-Set `FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON` on the backend to
-enable Google sign-in. Create a Firebase service account key for the project and
-store its complete JSON contents in `FIREBASE_SERVICE_ACCOUNT_JSON`; never commit
-the service account key. Google sign-in remains disabled until both variables
-are configured.
-If a verified Google email already belongs to a NexTalk account, Google
-sign-in links that Firebase identity to the existing account.
+- MongoDB connection string
+- JWT secret (at least 32 characters)
+- `CLIENT_URL` with your allowed frontend URLs
 
-Create `client/.env` from the provided example to configure the local Socket.IO
-URL and Firebase web app settings. In Firebase Console, enable Google as an
-Authentication provider and add the frontend's local and Render origins to the
-authorized domains. The `VITE_FIREBASE_*` values are public web app
-configuration; do not put service account credentials in the frontend.
-Local development uses the `/api` Vite proxy and the Socket.IO URL in
-`client/.env`.
+For Google Sign-In, add these backend variables:
 
-## Deploy the frontend to Render
+- `FIREBASE_PROJECT_ID`
+- `FIREBASE_SERVICE_ACCOUNT_JSON`
 
-Create a **Static Site** in Render and connect this repository. Use these settings:
+The service account JSON must be kept private and should never be pushed to GitHub.
+
+Inside the `client` folder, create a `.env` file using the provided example. Add your Firebase web configuration and local Socket.IO URL.
+
+Google Sign-In must also be enabled in Firebase Authentication, and your frontend domains must be added to Firebase's authorized domains.
+
+The `VITE_FIREBASE_*` variables are frontend configuration values. Never put Firebase Admin credentials in the frontend.
+
+## Running Locally
+
+Make sure MongoDB is running, then execute:
+
+```bash
+npm run dev
+```
+
+The application runs at:
+
+- Frontend: http://localhost:5173
+- Backend: http://localhost:5000
+
+To start them separately:
+
+```bash
+npm run dev:client
+npm run dev:server
+```
+
+## Deployment on Render
+
+NexTalk uses two separate Render services.
+
+### Frontend – Static Site
 
 | Setting | Value |
-| --- | --- |
+|---|---|
 | Root Directory | `client` |
 | Build Command | `npm ci && npm run build` |
 | Publish Directory | `dist` |
 
-Add these environment variables to the Static Site before its first deploy:
+Add these environment variables:
 
 | Variable | Value |
-| --- | --- |
+|---|---|
 | `VITE_API_URL` | `https://nextalk-backend-xax9.onrender.com/api` |
 | `VITE_SOCKET_URL` | `https://nextalk-backend-xax9.onrender.com` |
-| `VITE_FIREBASE_API_KEY` | Firebase web app API key |
+| `VITE_FIREBASE_API_KEY` | Firebase web API key |
 | `VITE_FIREBASE_AUTH_DOMAIN` | `nextalk-e3f31.firebaseapp.com` |
 | `VITE_FIREBASE_PROJECT_ID` | `nextalk-e3f31` |
 | `VITE_FIREBASE_STORAGE_BUCKET` | `nextalk-e3f31.firebasestorage.app` |
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | `341005083896` |
 | `VITE_FIREBASE_APP_ID` | Firebase web app ID |
 
-Add a rewrite rule in the Static Site's **Redirects/Rewrites** settings so
-client-side routes load the app:
+Add this rewrite rule under Redirects/Rewrites:
 
 | Source | Destination | Action |
-| --- | --- | --- |
+|---|---|---|
 | `/*` | `/index.html` | Rewrite |
 
-After Render gives the frontend its `onrender.com` URL, update the backend's
-`CLIENT_URL` environment variable to include that exact origin (alongside any
-other origins you still need), then redeploy the backend. The backend must keep
-`NODE_ENV=production` so cross-site authentication cookies are sent securely.
-Set `FIREBASE_PROJECT_ID=nextalk-e3f31` and `FIREBASE_SERVICE_ACCOUNT_JSON` in
-the backend's Render environment settings. Add the frontend Render domain to
-Firebase Authentication's authorized domains. Changing any `VITE_*` setting
-requires a new frontend build/deploy.
+### Backend – Web Service
 
-**4. Start the application**
+| Setting | Value |
+|---|---|
+| Root Directory | `server` |
+| Build Command | `npm install` |
+| Start Command | `npm start` |
 
-Make sure MongoDB is running, then execute:
+Configure the MongoDB, JWT, Firebase Admin and `CLIENT_URL` environment variables in Render.
 
-```sh
-npm run dev
-```
+Set `NODE_ENV=production` so authentication cookies work correctly across the frontend and backend domains.
 
-The application will be available at:
+After deploying the frontend, make sure its Render URL is included in the backend's `CLIENT_URL`.
 
-- Frontend: [http://localhost:5173](http://localhost:5173)
-- Backend: [http://localhost:5000](http://localhost:5000)
-
-To start the frontend or backend separately:
-
-```sh
-npm run dev:client
-npm run dev:server
-```
+Any changes to `VITE_*` variables require a new frontend build.
 
 ## Project Structure
 
@@ -152,21 +155,17 @@ NexTalk/
 
 ## How It Works
 
-The frontend communicates with the backend through REST APIs and Socket.IO.
+- **Authentication:** Handles registration, login, logout and Google Sign-In.
+- **Conversations:** Loads chat lists and message history through REST APIs.
+- **Messaging:** Uses Socket.IO for real-time message delivery.
+- **Typing indicators:** Shows when another user is typing.
+- **Online status:** Tracks when users connect and disconnect.
 
-- **Authentication:** Handles signup, login, logout, and user sessions.
-- **Conversations:** Loads conversation lists and message history through REST APIs.
-- **Messaging:** Uses Socket.IO to send and receive messages in real time.
-- **Typing status:** Notifies other users when someone is typing.
-- **Online status:** Keeps track of users connecting and disconnecting.
-
-The backend handles API requests through routes and controllers. Shared business logic is maintained in services, while Socket.IO handles real-time events.
-
-MongoDB stores user accounts, conversations, and messages using Mongoose models.
+The backend uses routes and controllers to handle requests. Services contain the main application logic, while MongoDB stores users, conversations and messages.
 
 ## Message Flow
 
-When a user sends a message, the following process takes place:
+When a user sends a message:
 
 ```text
 MessageInput.jsx
@@ -187,10 +186,7 @@ messageService.createMessage()
 Save message in MongoDB
       |
       v
-Emit "message:new" to conversation room
-      |
-      v
-hooks/useChat.js
+Emit "message:new"
       |
       v
 Update messages in React
@@ -201,30 +197,28 @@ Both REST and Socket.IO message sending use the same `messageService.createMessa
 ## API Endpoints
 
 | Method | Endpoint | Purpose |
-| --- | --- | --- |
-| POST | `/api/auth/signup` | Register a user |
+|---|---|---|
+| POST | `/api/auth/signup` | Register |
 | POST | `/api/auth/login` | Email/password login |
-| POST | `/api/auth/google` | Google sign-in using a Firebase ID token |
+| POST | `/api/auth/google` | Google Sign-In |
 | POST | `/api/auth/logout` | Logout |
 | GET | `/api/auth/me` | Get current user |
 | GET | `/api/users` | Search users |
 | PATCH | `/api/users/me` | Update profile |
 | GET | `/api/conversations` | Get conversations |
-| POST | `/api/conversations` | Create a conversation |
-| GET | `/api/messages/:conversationId` | Get conversation messages |
-| POST | `/api/messages/:conversationId` | Send a message |
+| POST | `/api/conversations` | Create conversation |
+| GET | `/api/messages/:conversationId` | Get messages |
+| POST | `/api/messages/:conversationId` | Send message |
 
 ## Socket.IO Events
 
 **Client to server:**
-
 - `conversation:join`
 - `message:send`
 - `typing:start`
 - `typing:stop`
 
 **Server to client:**
-
 - `message:new`
 - `typing:update`
 - `presence:online`
@@ -233,11 +227,17 @@ Both REST and Socket.IO message sending use the same `messageService.createMessa
 
 ## Authentication and Security
 
-The application uses JWT authentication with HttpOnly cookies. The same authentication mechanism is used for REST API requests and Socket.IO connections.
-For cross-origin frontend and backend deployments, set `NODE_ENV=production` on the backend so auth cookies use `SameSite=None; Secure`. After deploying cookie-setting changes, sign out and sign in again to receive a fresh cookie.
+NexTalk uses JWT authentication with HttpOnly cookies. The same authentication is used for REST API requests and Socket.IO connections.
 
-Before deploying the application, configure the allowed origins, environment variables, database credentials, and security settings properly.
+For production, cookies use `SameSite=None; Secure` to support communication between the separately hosted frontend and backend.
+
+Keep database credentials, JWT secrets and Firebase service account keys private. Never commit actual `.env` files or private credentials to GitHub.
 
 ## Future Improvements
 
-The application can be extended with additional features such as file sharing, group chats, message reactions, and notifications.
+Some features that can be added later include:
+
+- File sharing
+- Group chats
+- Message reactions
+- Notifications
