@@ -33,4 +33,6 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET,
   clientUrls,
   nodeEnv: process.env.NODE_ENV || "development",
+  firebaseProjectId: process.env.FIREBASE_PROJECT_ID?.trim(),
+  firebaseServiceAccountJson: process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim(),
 };

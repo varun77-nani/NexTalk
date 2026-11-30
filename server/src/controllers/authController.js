@@ -13,6 +13,12 @@ export async function login(req, res) {
   res.json({ user: result.user });
 }
 
+export async function googleLogin(req, res) {
+  const result = await authService.googleLogin(req.body?.idToken);
+  setAuthCookie(res, result.token);
+  res.json({ user: result.user });
+}
+
 export function logout(_req, res) {
   res.clearCookie("token", authCookieOptions);
   res.json({ message: "Logged out" });

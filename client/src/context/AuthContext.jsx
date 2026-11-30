@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import * as authApi from "../api/authApi.js";
+import { getGoogleIdToken } from "../firebase.js";
 
 export const AuthContext = createContext(null);
 
@@ -39,14 +40,20 @@ export function AuthProvider({ children }) {
     setUser(nextUser);
     return nextUser;
   }, []);
+  const googleLogin = useCallback(async () => {
+    const idToken = await getGoogleIdToken();
+    const nextUser = await authApi.googleLogin(idToken);
+    setUser(nextUser);
+    return nextUser;
+  }, []);
   const logout = useCallback(async () => {
     await authApi.logout();
     setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, signup, logout, refreshUser }),
-    [user, loading, login, signup, logout, refreshUser],
+    () => ({ user, loading, login, signup, googleLogin, logout, refreshUser }),
+    [user, loading, login, signup, googleLogin, logout, refreshUser],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

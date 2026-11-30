@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import GoogleAuthButton from "../components/common/GoogleAuthButton.jsx";
 import { useAuth } from "../hooks/useAuth.js";
 
 export default function Register() {
-  const { signup, user } = useAuth();
+  const { signup, googleLogin, user } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,29 @@ export default function Register() {
       setError(
         requestError.response?.data?.message || "Could not create account",
       );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signUpWithGoogle() {
+    setBusy(true);
+    setError("");
+    try {
+      await googleLogin();
+      navigate("/");
+    } catch (requestError) {
+      if (
+        !["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(
+          requestError.code,
+        )
+      ) {
+        setError(
+          requestError.response?.data?.message ||
+            requestError.message ||
+            "Could not sign up with Google",
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -68,6 +92,8 @@ export default function Register() {
         <button disabled={busy}>
           {busy ? "Creating account..." : "Create account"}
         </button>
+        <div className="auth-divider">or</div>
+        <GoogleAuthButton busy={busy} onClick={signUpWithGoogle} />
         <p className="auth-foot">
           Already registered? <Link to="/login">Sign in</Link>
         </p>

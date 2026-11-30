@@ -49,7 +49,19 @@ Set `CLIENT_URL` to a comma-separated list of allowed frontend origins, such as
 this variable in the backend hosting environment as well as in the local `.env`
 file.
 
-You can create `client/.env` from the provided example to configure the local Socket.IO URL.
+Set `FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON` on the backend to
+enable Google sign-in. Create a Firebase service account key for the project and
+store its complete JSON contents in `FIREBASE_SERVICE_ACCOUNT_JSON`; never commit
+the service account key. Google sign-in remains disabled until both variables
+are configured.
+If a verified Google email already belongs to a NexTalk account, Google
+sign-in links that Firebase identity to the existing account.
+
+Create `client/.env` from the provided example to configure the local Socket.IO
+URL and Firebase web app settings. In Firebase Console, enable Google as an
+Authentication provider and add the frontend's local and Render origins to the
+authorized domains. The `VITE_FIREBASE_*` values are public web app
+configuration; do not put service account credentials in the frontend.
 Local development uses the `/api` Vite proxy and the Socket.IO URL in
 `client/.env`.
 
@@ -69,6 +81,12 @@ Add these environment variables to the Static Site before its first deploy:
 | --- | --- |
 | `VITE_API_URL` | `https://nextalk-backend-xax9.onrender.com/api` |
 | `VITE_SOCKET_URL` | `https://nextalk-backend-xax9.onrender.com` |
+| `VITE_FIREBASE_API_KEY` | Firebase web app API key |
+| `VITE_FIREBASE_AUTH_DOMAIN` | `nextalk-e3f31.firebaseapp.com` |
+| `VITE_FIREBASE_PROJECT_ID` | `nextalk-e3f31` |
+| `VITE_FIREBASE_STORAGE_BUCKET` | `nextalk-e3f31.firebasestorage.app` |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | `341005083896` |
+| `VITE_FIREBASE_APP_ID` | Firebase web app ID |
 
 Add a rewrite rule in the Static Site's **Redirects/Rewrites** settings so
 client-side routes load the app:
@@ -81,7 +99,10 @@ After Render gives the frontend its `onrender.com` URL, update the backend's
 `CLIENT_URL` environment variable to include that exact origin (alongside any
 other origins you still need), then redeploy the backend. The backend must keep
 `NODE_ENV=production` so cross-site authentication cookies are sent securely.
-Changing either `VITE_*` setting requires a new frontend build/deploy.
+Set `FIREBASE_PROJECT_ID=nextalk-e3f31` and `FIREBASE_SERVICE_ACCOUNT_JSON` in
+the backend's Render environment settings. Add the frontend Render domain to
+Firebase Authentication's authorized domains. Changing any `VITE_*` setting
+requires a new frontend build/deploy.
 
 **4. Start the application**
 
@@ -182,7 +203,8 @@ Both REST and Socket.IO message sending use the same `messageService.createMessa
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | POST | `/api/auth/signup` | Register a user |
-| POST | `/api/auth/login` | Login |
+| POST | `/api/auth/login` | Email/password login |
+| POST | `/api/auth/google` | Google sign-in using a Firebase ID token |
 | POST | `/api/auth/logout` | Logout |
 | GET | `/api/auth/me` | Get current user |
 | GET | `/api/users` | Search users |

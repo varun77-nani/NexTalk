@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import GoogleAuthButton from "../components/common/GoogleAuthButton.jsx";
 import { useAuth } from "../hooks/useAuth.js";
 
 export default function Login() {
-  const { login, user } = useAuth();
+  const { login, googleLogin, user } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,6 +24,29 @@ export default function Login() {
       navigate("/");
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Could not sign in");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signInWithGoogle() {
+    setBusy(true);
+    setError("");
+    try {
+      await googleLogin();
+      navigate("/");
+    } catch (requestError) {
+      if (
+        !["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(
+          requestError.code,
+        )
+      ) {
+        setError(
+          requestError.response?.data?.message ||
+            requestError.message ||
+            "Could not sign in with Google",
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -92,6 +116,8 @@ export default function Login() {
           />
         </label>
         <button disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
+        <div className="auth-divider">or</div>
+        <GoogleAuthButton busy={busy} onClick={signInWithGoogle} />
         <p className="auth-foot">
           New to NexTalk? <Link to="/register">Create an account</Link>
         </p>
