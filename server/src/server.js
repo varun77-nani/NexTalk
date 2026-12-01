@@ -8,7 +8,8 @@ import { initSocket } from "./sockets/index.js";
 await connectDB();
 await Conversation.createIndexes();
 const httpServer = http.createServer(app);
-initSocket(httpServer);
+const io = initSocket(httpServer);
+app.set("io", io);
 httpServer.listen(env.port, () => {
   console.log(`NexTalk server listening on port ${env.port}`);
 });

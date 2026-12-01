@@ -1,20 +1,7 @@
 import mongoose from "mongoose";
 import Conversation from "../models/Conversation.js";
 import * as messageService from "../services/messageService.js";
-
-function emitToConversationParticipants(
-  io,
-  conversationId,
-  participants,
-  event,
-  payload,
-) {
-  let recipients = io.to(`conv:${conversationId}`);
-  for (const participantId of participants) {
-    recipients = recipients.to(`user:${participantId}`);
-  }
-  recipients.emit(event, payload);
-}
+import { emitToConversationParticipants } from "./conversationEmitter.js";
 
 export function registerChatHandlers(io, socket) {
   const userRoom = `user:${socket.user.id}`;

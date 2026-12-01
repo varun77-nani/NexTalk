@@ -17,6 +17,12 @@ export default function ConversationItem({
   const title = conversation.isGroup
     ? conversation.groupName
     : other?.username || "Conversation";
+  const lastMessagePreview = conversation.lastMessage?.deletedForEveryone
+    ? "This message was deleted"
+    : conversation.lastMessage?.content || "Start a conversation";
+  const preview = conversation.isGroup && conversation.lastMessage?.senderId?.username
+    ? `${conversation.lastMessage.senderId.username}: ${lastMessagePreview}`
+    : lastMessagePreview;
   return (
     <button
       className={`conversation-item ${active ? "active" : ""}`}
@@ -26,9 +32,7 @@ export default function ConversationItem({
       <span className="conversation-copy">
         <strong>{title}</strong>
         <span>
-          {conversation.lastMessage?.deletedForEveryone
-            ? "This message was deleted"
-            : conversation.lastMessage?.content || "Start a conversation"}
+          {preview}
         </span>
       </span>
       {conversation.unreadCount > 0 && (

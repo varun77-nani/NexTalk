@@ -34,6 +34,30 @@ export async function createMessage({ conversationId, senderId, content }) {
   return message.populate("senderId", "username avatarUrl");
 }
 
+export async function createMediaMessage({
+  conversationId,
+  senderId,
+  attachment,
+}) {
+  const conversation = await requireParticipant(conversationId, senderId);
+  const message = await Message.create({
+    conversationId,
+    senderId,
+    content: attachment.filename,
+    type: attachment.type,
+    attachment: {
+      fileId: attachment.fileId,
+      filename: attachment.filename,
+      mimeType: attachment.mimeType,
+      size: attachment.size,
+    },
+    readBy: [senderId],
+  });
+  conversation.lastMessage = message._id;
+  await conversation.save();
+  return message.populate("senderId", "username avatarUrl");
+}
+
 export async function getMessages({
   conversationId,
   userId,

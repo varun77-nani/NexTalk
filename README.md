@@ -11,6 +11,16 @@ The project has two separate parts: a React frontend and a Node.js backend. Both
 - **Database:** MongoDB, Mongoose
 - **Real-time:** Socket.IO
 - **Authentication:** JWT, HttpOnly cookies, Firebase Google Sign-In
+- **File storage:** MongoDB GridFS for authenticated chat attachments
+
+## Chat Features
+
+- One-to-one and group conversations with real-time messages.
+- Group admins can update group names and descriptions and add or remove members. Members can leave groups.
+- Unread message counts and latest-message previews are shown for direct and group conversations.
+- In-app previews appear for incoming messages. Browser notifications can be enabled from the chat sidebar.
+- Share images, videos, and documents (PDF, text, CSV, DOC, DOCX, XLSX, PPTX). Uploads are limited to 10 MB per file and checked against their filename, MIME type, and file signature. Images and videos preview inline; documents can be downloaded.
+- Attachments are stored in MongoDB GridFS and can only be viewed or downloaded by current conversation members.
 
 ## Prerequisites
 
@@ -207,13 +217,21 @@ Both REST and Socket.IO message sending use the same `messageService.createMessa
 | PATCH | `/api/users/me` | Update profile |
 | GET | `/api/conversations` | Get conversations |
 | POST | `/api/conversations` | Create conversation |
+| POST | `/api/conversations/groups` | Create a group (creator becomes admin) |
+| PATCH | `/api/conversations/:conversationId/group` | Update group name or description (admin only) |
+| POST | `/api/conversations/:conversationId/members` | Add group members (admin only) |
+| DELETE | `/api/conversations/:conversationId/members/:memberId` | Remove a member (admin only) or leave |
 | GET | `/api/messages/:conversationId` | Get messages |
 | POST | `/api/messages/:conversationId` | Send message |
+| POST | `/api/messages/:conversationId/files` | Upload an attachment as a raw request body |
+| GET | `/api/media/:fileId` | View an attachment |
+| GET | `/api/media/:fileId/download` | Download an attachment |
 
 ## Socket.IO Events
 
 **Client to server:**
 - `conversation:join`
+- `conversation:leave`
 - `message:send`
 - `typing:start`
 - `typing:stop`
@@ -224,6 +242,8 @@ Both REST and Socket.IO message sending use the same `messageService.createMessa
 - `presence:online`
 - `presence:offline`
 - `message:error`
+- `conversation:updated`
+- `conversation:removed`
 
 ## Authentication and Security
 
@@ -233,11 +253,10 @@ For production, cookies use `SameSite=None; Secure` to support communication bet
 
 Keep database credentials, JWT secrets and Firebase service account keys private. Never commit actual `.env` files or private credentials to GitHub.
 
-## Future Improvements
+## Tests
 
-Some features that can be added later include:
+Run the backend file-validation tests with:
 
-- File sharing
-- Group chats
-- Message reactions
-- Notifications
+```bash
+npm --prefix server test
+```

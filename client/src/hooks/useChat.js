@@ -23,6 +23,8 @@ export function useChat() {
   const [typingUser, setTypingUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [incomingNotification, setIncomingNotification] = useState(null);
+  const [uploadProgress, setUploadProgress] = useState(null);
 
   const loadConversations = useCallback(async () => {
     try {
@@ -36,6 +38,22 @@ export function useChat() {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (!incomingNotification) return undefined;
+    const timer = window.setTimeout(() => setIncomingNotification(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [incomingNotification]);
+
+  useEffect(() => {
+    const openConversation = (event) => {
+      const conversationId = event.detail?.conversationId;
+      const conversation = conversations.find((item) => item._id === conversationId);
+      if (conversation) setActiveConversation(conversation);
+    };
+    window.addEventListener("nextalk:open-conversation", openConversation);
+    return () => window.removeEventListener("nextalk:open-conversation", openConversation);
+  }, [conversations]);
 
   useEffect(() => {
     loadConversations();
@@ -100,7 +118,24 @@ export function useChat() {
   }, [activeConversation, socket, loadConversations]);
 
   useEffect(() => {
+    const onConversationUpdated = (conversation) => {
+      setConversations((current) => {
+        const found = current.some((item) => item._id === conversation._id);
+        return found
+          ? current.map((item) => item._id === conversation._id ? { ...item, ...conversation } : item)
+          : [conversation, ...current];
+      });
+      setActiveConversation((current) =>
+        current?._id === conversation._id ? { ...current, ...conversation } : current,
+      );
+    };
+    const onConversationRemoved = ({ conversationId }) => {
+      setConversations((current) => current.filter((item) => item._id !== conversationId));
+      setActiveConversation((current) => current?._id === conversationId ? null : current);
+    };
     const onNewMessage = (message) => {
+      const conversationId = idOf(message.conversationId);
+      const senderId = idOf(message.senderId);
       if (message.conversationId === activeConversation?._id) {
         setMessages((current) => {
           const existingIndex = current.findIndex(
@@ -111,6 +146,37 @@ export function useChat() {
             index === existingIndex ? { ...item, ...message } : item,
           );
         });
+      }
+      const isAnotherUser = senderId !== user?._id;
+      const isCurrentConversation = conversationId === activeConversation?._id;
+      if (isAnotherUser && (!isCurrentConversation || document.hidden)) {
+        const conversation = conversations.find((item) => item._id === conversationId);
+        const groupName = conversation?.isGroup ? conversation.groupName : "";
+        const senderName = typeof message.senderId === "object"
+          ? message.senderId?.username
+          : conversation?.participants?.find((person) => person._id === senderId)?.username;
+        const title = groupName || senderName || "New message";
+        const preview = message.deletedForEveryone
+          ? "This message was deleted"
+          : message.content || "Sent an attachment";
+        if (!isCurrentConversation) {
+          setIncomingNotification({
+            conversationId,
+            title: groupName && senderName ? `${senderName} · ${groupName}` : title,
+            preview: groupName && senderName ? `${senderName}: ${preview}` : preview,
+          });
+        }
+        if (window.Notification?.permission === "granted" && document.hidden) {
+          const browserNotification = new window.Notification(title, {
+            body: groupName && senderName ? `${senderName}: ${preview}` : preview,
+            tag: `nextalk-${conversationId}`,
+          });
+          browserNotification.onclick = () => {
+            window.focus();
+            window.dispatchEvent(new CustomEvent("nextalk:open-conversation", { detail: { conversationId } }));
+            browserNotification.close();
+          };
+        }
       }
       loadConversations();
     };
@@ -150,13 +216,17 @@ export function useChat() {
     socket.on("message:updated", onMessageUpdated);
     socket.on("message:deleted-for-me", onDeletedForMe);
     socket.on("message:read", onMessageRead);
+    socket.on("conversation:updated", onConversationUpdated);
+    socket.on("conversation:removed", onConversationRemoved);
     return () => {
       socket.off("message:new", onNewMessage);
       socket.off("message:updated", onMessageUpdated);
       socket.off("message:deleted-for-me", onDeletedForMe);
       socket.off("message:read", onMessageRead);
+      socket.off("conversation:updated", onConversationUpdated);
+      socket.off("conversation:removed", onConversationRemoved);
     };
-  }, [activeConversation, loadConversations, socket, user]);
+  }, [activeConversation, conversations, loadConversations, socket, user]);
 
   const sendMessage = useCallback(
     (content) =>
@@ -182,6 +252,34 @@ export function useChat() {
         );
       }),
     [activeConversation, socket],
+  );
+
+  const sendFile = useCallback(
+    async (file) => {
+      if (!activeConversation) throw new Error("Choose a conversation first");
+      setUploadProgress(0);
+      try {
+        const message = await conversationApi.uploadMessageFile(
+          activeConversation._id,
+          file,
+          setUploadProgress,
+        );
+        setMessages((current) =>
+          current.some((item) => item._id === message._id)
+            ? current
+            : [...current, message],
+        );
+        setUploadProgress(100);
+        window.setTimeout(() => setUploadProgress(null), 900);
+        return message;
+      } catch (requestError) {
+        setUploadProgress(null);
+        throw new Error(
+          requestError.response?.data?.message || "Could not upload file",
+        );
+      }
+    },
+    [activeConversation],
   );
 
   const updateTyping = useCallback(
@@ -238,8 +336,12 @@ export function useChat() {
     typingUser,
     loading,
     error,
+    incomingNotification,
+    uploadProgress,
+    dismissNotification: () => setIncomingNotification(null),
     setActiveConversation: openConversation,
     sendMessage,
+    sendFile,
     updateMessage,
     updateTyping,
     loadConversations,

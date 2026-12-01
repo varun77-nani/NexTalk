@@ -5,21 +5,27 @@ import MessageInput from "./MessageInput.jsx";
 import MessageList from "./MessageList.jsx";
 import TypingIndicator from "./TypingIndicator.jsx";
 import { useSocket } from "../../hooks/useSocket.js";
+import { useState } from "react";
+import GroupDetails from "./GroupDetails.jsx";
 
 export default function ChatWindow({
   conversation,
   messages,
   typingUser,
   onSend,
+  onUpload,
+  uploadProgress,
   onTyping,
   onBack,
   onError,
   onEdit,
   onDeleteForMe,
   onDeleteForEveryone,
+  onGroupUpdated,
 }) {
   const { user } = useAuth();
   const { onlineUsers } = useSocket();
+  const [showGroupDetails, setShowGroupDetails] = useState(false);
   if (!conversation) {
     return (
       <main className="chat-main">
@@ -53,12 +59,17 @@ export default function ChatWindow({
             {isOnline
               ? "Online"
               : conversation.isGroup
-                ? "Group conversation"
+                ? `${conversation.participants.length} members`
                 : other?.lastSeen
                   ? "NexTalk"
                   : "Conversation"}
           </span>
         </div>
+        {conversation.isGroup && (
+          <button type="button" className="group-details-button" onClick={() => setShowGroupDetails(true)}>
+            Group details
+          </button>
+        )}
       </header>
       <MessageList
         messages={messages}
@@ -71,7 +82,21 @@ export default function ChatWindow({
         visible={Boolean(typingUser && typingUser !== user._id)}
         username={typingPerson?.username}
       />
-      <MessageInput onSend={onSend} onTyping={onTyping} onError={onError} />
+      <MessageInput
+        onSend={onSend}
+        onUpload={onUpload}
+        uploadProgress={uploadProgress}
+        onTyping={onTyping}
+        onError={onError}
+      />
+      {showGroupDetails && (
+        <GroupDetails
+          conversation={conversation}
+          onClose={() => setShowGroupDetails(false)}
+          onUpdated={onGroupUpdated}
+          onError={onError}
+        />
+      )}
     </main>
   );
 }

@@ -15,6 +15,57 @@ export async function createConversation(req, res) {
   res.status(200).json({ conversation });
 }
 
+function emitGroupUpdate(req, conversation) {
+  const io = req.app.get("io");
+  if (!io) return;
+  for (const participant of conversation.participants) {
+    const userId = participant._id?.toString() || participant.toString();
+    io.to(`user:${userId}`).emit("conversation:updated", conversation);
+  }
+}
+
+export async function createGroup(req, res) {
+  const conversation = await conversationService.createGroupConversation(
+    req.user.id,
+    req.body || {},
+  );
+  emitGroupUpdate(req, conversation);
+  res.status(201).json({ conversation });
+}
+
+export async function updateGroup(req, res) {
+  const conversation = await conversationService.updateGroupConversation(
+    req.user.id,
+    req.params.conversationId,
+    req.body || {},
+  );
+  emitGroupUpdate(req, conversation);
+  res.json({ conversation });
+}
+
+export async function addGroupMembers(req, res) {
+  const conversation = await conversationService.addGroupMembers(
+    req.user.id,
+    req.params.conversationId,
+    req.body?.memberIds,
+  );
+  emitGroupUpdate(req, conversation);
+  res.json({ conversation });
+}
+
+export async function removeGroupMember(req, res) {
+  const conversation = await conversationService.removeGroupMember(
+    req.user.id,
+    req.params.conversationId,
+    req.params.memberId,
+  );
+  emitGroupUpdate(req, conversation);
+  req.app.get("io")?.to(`user:${req.params.memberId}`).emit("conversation:removed", {
+    conversationId: req.params.conversationId,
+  });
+  res.json({ conversation });
+}
+
 export async function getMessages(req, res) {
   const messages = await messageService.getMessages({
     conversationId: req.params.conversationId,

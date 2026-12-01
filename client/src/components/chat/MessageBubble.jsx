@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatTime } from "../../utils/formatTime.js";
+import { getMediaUrl } from "../../api/conversationApi.js";
 
 const idOf = (value) => (typeof value === "string" ? value : value?._id);
 
@@ -14,6 +15,7 @@ export default function MessageBubble({
   const [editing, setEditing] = useState(false);
   const [content, setContent] = useState(message.content);
   const [saving, setSaving] = useState(false);
+  const actionsRef = useRef(null);
   const read =
     own &&
     (message.readBy || []).some((id) => idOf(id) !== idOf(message.senderId));
@@ -41,7 +43,7 @@ export default function MessageBubble({
 
   return (
     <div className={`message-row ${own ? "own" : ""}`}>
-      <div className="message-bubble">
+      <div className={`message-bubble ${editing ? "is-editing" : ""}`}>
         {editing ? (
           <form className="message-edit-form" onSubmit={saveEdit}>
             <textarea
@@ -51,21 +53,63 @@ export default function MessageBubble({
               rows="3"
               autoFocus
             />
-            <div>
-              <button type="button" onClick={() => setEditing(false)}>
+            <div className="message-edit-actions">
+              <button
+                className="edit-cancel"
+                type="button"
+                onClick={() => setEditing(false)}
+              >
                 Cancel
               </button>
-              <button type="submit" disabled={saving || !content.trim()}>
+              <button
+                className="edit-save"
+                type="submit"
+                disabled={saving || !content.trim()}
+              >
                 Save
               </button>
             </div>
           </form>
-        ) : (
+        ) : message.type === "text" || message.deletedForEveryone || !message.attachment?.fileId ? (
           <p className={message.deletedForEveryone ? "deleted-message" : ""}>
             {message.deletedForEveryone
               ? "This message was deleted"
               : message.content}
           </p>
+        ) : message.type === "image" ? (
+          <div className="message-attachment">
+            <a href={getMediaUrl(message.attachment.fileId)} target="_blank" rel="noreferrer">
+              <img
+                crossOrigin="use-credentials"
+                src={getMediaUrl(message.attachment.fileId)}
+                alt={message.attachment.filename}
+                loading="lazy"
+              />
+            </a>
+            <a className="attachment-download" href={getMediaUrl(message.attachment.fileId, true)}>
+              Download {message.attachment.filename}
+            </a>
+          </div>
+        ) : message.type === "video" ? (
+          <div className="message-attachment">
+            <video
+              crossOrigin="use-credentials"
+              controls
+              preload="metadata"
+              src={getMediaUrl(message.attachment.fileId)}
+            />
+            <a className="attachment-download" href={getMediaUrl(message.attachment.fileId, true)}>
+              Download {message.attachment.filename}
+            </a>
+          </div>
+        ) : (
+          <div className="message-attachment document-attachment">
+            <span aria-hidden="true">▤</span>
+            <a href={getMediaUrl(message.attachment.fileId, true)}>
+              <strong>{message.attachment.filename}</strong>
+              <small>{(message.attachment.size / 1024 / 1024).toFixed(2)} MB · Download</small>
+            </a>
+          </div>
         )}
         <div className="message-meta">
           {message.editedAt && !message.deletedForEveryone && (
@@ -82,8 +126,14 @@ export default function MessageBubble({
             </span>
           )}
         </div>
-        <details className="message-actions">
-          <summary aria-label="Message options">•••</summary>
+        <details ref={actionsRef} className="message-actions">
+          <summary aria-label="Message options">
+            <span className="message-menu-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          </summary>
           <div className="message-actions-menu">
             {own && message.type === "text" && !message.deletedForEveryone && (
               <button
@@ -91,6 +141,7 @@ export default function MessageBubble({
                 onClick={() => {
                   setContent(message.content);
                   setEditing(true);
+                  actionsRef.current.open = false;
                 }}
               >
                 Edit

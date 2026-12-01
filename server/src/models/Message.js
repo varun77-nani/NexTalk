@@ -14,7 +14,17 @@ const messageSchema = new mongoose.Schema(
       required: true,
     },
     content: { type: String, required: true, trim: true, maxlength: 5000 },
-    type: { type: String, enum: ["text", "image", "file"], default: "text" },
+    type: {
+      type: String,
+      enum: ["text", "image", "video", "file"],
+      default: "text",
+    },
+    attachment: {
+      fileId: { type: mongoose.Schema.Types.ObjectId, default: null },
+      filename: { type: String, default: null },
+      mimeType: { type: String, default: null },
+      size: { type: Number, default: null },
+    },
     readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     deletedFor: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     deletedForEveryone: { type: Boolean, default: false },

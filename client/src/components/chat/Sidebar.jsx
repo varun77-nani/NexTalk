@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { createConversation } from "../../api/conversationApi.js";
+import { createConversation, createGroup } from "../../api/conversationApi.js";
 import { searchUsers } from "../../api/userApi.js";
 import { useAuth } from "../../hooks/useAuth.js";
 import Avatar from "../common/Avatar.jsx";
@@ -17,6 +17,15 @@ export default function Sidebar({
   const { onlineUsers } = useSocket();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
+  const [creatingGroup, setCreatingGroup] = useState(false);
+  const [groupName, setGroupName] = useState("");
+  const [selectedMembers, setSelectedMembers] = useState([]);
+  const [savingGroup, setSavingGroup] = useState(false);
+  const [notificationPermission, setNotificationPermission] = useState(
+    typeof window !== "undefined" && "Notification" in window
+      ? window.Notification.permission
+      : "unsupported",
+  );
   const searchRequest = useRef(0);
 
   async function handleSearch(value) {
@@ -46,6 +55,35 @@ export default function Sidebar({
     }
   }
 
+  async function submitGroup(event) {
+    event.preventDefault();
+    if (!groupName.trim() || !selectedMembers.length || savingGroup) return;
+    setSavingGroup(true);
+    try {
+      const conversation = await createGroup({
+        name: groupName,
+        memberIds: selectedMembers,
+      });
+      await onRefresh();
+      onSelect(conversation);
+      setCreatingGroup(false);
+      setGroupName("");
+      setSelectedMembers([]);
+      setQuery("");
+      setResults([]);
+    } catch (error) {
+      onError(error.response?.data?.message || "Could not create group");
+    } finally {
+      setSavingGroup(false);
+    }
+  }
+
+  async function enableNotifications() {
+    if (!("Notification" in window)) return;
+    const permission = await window.Notification.requestPermission();
+    setNotificationPermission(permission);
+  }
+
   return (
     <aside className="sidebar">
       <header className="sidebar-header">
@@ -61,8 +99,23 @@ export default function Sidebar({
         <Avatar user={user} />
         <span>{user.username}</span>
       </div>
+      {notificationPermission !== "granted" && (
+        <button
+          type="button"
+          className="notification-enable-button"
+          onClick={enableNotifications}
+          disabled={notificationPermission === "unsupported" || notificationPermission === "denied"}
+          title={notificationPermission === "denied" ? "Allow notifications in your browser settings" : undefined}
+        >
+          {notificationPermission === "denied"
+            ? "Notifications blocked in browser"
+            : notificationPermission === "unsupported"
+              ? "Browser notifications unavailable"
+              : "Enable browser notifications"}
+        </button>
+      )}
       <label className="search-label">
-        <span>Find people</span>
+        <span>{creatingGroup ? "Add people to your group" : "Find people"}</span>
         <input
           value={query}
           maxLength={100}
@@ -72,19 +125,51 @@ export default function Sidebar({
       </label>
       {results.length > 0 && (
         <div className="search-results">
-          {results.map((person) => (
-            <button key={person._id} onClick={() => startConversation(person)}>
-              <Avatar
-                user={person}
-                size="small"
-                online={onlineUsers.includes(person._id)}
-              />
-              <span>{person.username}</span>
-            </button>
-          ))}
+          {results.map((person) => {
+            const selected = selectedMembers.includes(person._id);
+            return (
+              <button
+                key={person._id}
+                onClick={() =>
+                  creatingGroup
+                    ? setSelectedMembers((members) =>
+                        selected
+                          ? members.filter((id) => id !== person._id)
+                          : [...members, person._id],
+                      )
+                    : startConversation(person)
+                }
+              >
+                <Avatar user={person} size="small" online={onlineUsers.includes(person._id)} />
+                <span>{person.username}</span>
+                {creatingGroup && <span>{selected ? "Selected" : "Add"}</span>}
+              </button>
+            );
+          })}
         </div>
       )}
-      <h2 className="section-title">Messages</h2>
+      {creatingGroup ? (
+        <form className="group-create-form" onSubmit={submitGroup}>
+          <input
+            aria-label="Group name"
+            placeholder="Group name"
+            maxLength="80"
+            value={groupName}
+            onChange={(event) => setGroupName(event.target.value)}
+            required
+          />
+          <p>{selectedMembers.length} member{selectedMembers.length === 1 ? "" : "s"} selected</p>
+          <button type="submit" disabled={savingGroup || !groupName.trim() || !selectedMembers.length}>
+            {savingGroup ? "Creating..." : "Create group"}
+          </button>
+          <button type="button" onClick={() => setCreatingGroup(false)}>Cancel</button>
+        </form>
+      ) : (
+        <div className="section-heading">
+          <h2 className="section-title">Messages</h2>
+          <button type="button" className="new-group-button" onClick={() => setCreatingGroup(true)}>New group</button>
+        </div>
+      )}
       <div className="conversation-list">
         {conversations.map((conversation) => (
           <ConversationItem

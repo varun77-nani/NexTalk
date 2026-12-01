@@ -24,6 +24,8 @@ export default function Chat() {
         messages={chat.messages}
         typingUser={chat.typingUser}
         onSend={chat.sendMessage}
+        onUpload={chat.sendFile}
+        uploadProgress={chat.uploadProgress}
         onTyping={chat.updateTyping}
         onBack={() => chat.setActiveConversation(null)}
         onError={setPageError}
@@ -36,11 +38,31 @@ export default function Chat() {
         onDeleteForEveryone={(messageId) =>
           chat.updateMessage("message:delete-for-everyone", { messageId })
         }
+        onGroupUpdated={(conversation) => {
+          chat.setActiveConversation(conversation);
+          chat.loadConversations();
+        }}
       />
       {(pageError || chat.error) && (
         <div className="toast" role="alert">
           {pageError || chat.error}
         </div>
+      )}
+      {chat.incomingNotification && (
+        <button
+          type="button"
+          className="toast incoming-notification"
+          onClick={() => {
+            const conversation = chat.conversations.find(
+              (item) => item._id === chat.incomingNotification.conversationId,
+            );
+            if (conversation) chat.setActiveConversation(conversation);
+            chat.dismissNotification();
+          }}
+        >
+          <strong>{chat.incomingNotification.title}</strong>
+          <span>{chat.incomingNotification.preview}</span>
+        </button>
       )}
     </main>
   );
