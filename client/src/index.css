@@ -431,11 +431,25 @@ button:disabled {
   justify-content: flex-end;
 }
 .message-bubble {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-areas:
+    "content menu"
+    "meta meta";
+  align-items: start;
+  column-gap: 8px;
+  row-gap: 5px;
   position: relative;
   max-width: min(72%, 520px);
   padding: 11px 14px 8px;
   border-radius: 14px 14px 14px 4px;
   background: #f0f2f7;
+}
+.message-content {
+  grid-area: content;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .message-row.own .message-bubble {
   border-radius: 14px 14px 4px 14px;
@@ -458,6 +472,8 @@ button:disabled {
   font-size: 10px;
 }
 .message-meta {
+  grid-area: meta;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -478,10 +494,20 @@ button:disabled {
   color: #68a6ec;
 }
 .message-actions {
-  position: absolute;
-  top: 6px;
-  right: 7px;
+  position: relative;
+  grid-area: menu;
+  align-self: start;
+  justify-self: end;
   z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+.message-bubble:hover .message-actions,
+.message-actions:focus-within,
+.message-actions[open] {
+  opacity: 1;
+  pointer-events: auto;
 }
 .message-actions summary {
   width: 36px;
@@ -489,39 +515,43 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
-  color: inherit;
+  border-radius: 50%;
+  color: #70798e;
+  background: transparent;
   cursor: pointer;
   list-style: none;
   transition:
+    color 0.16s ease,
     background-color 0.16s ease,
-    opacity 0.16s ease,
-    transform 0.16s ease;
-  opacity: 0.72;
+    opacity 0.16s ease;
+  opacity: 0.85;
+}
+.message-row.own .message-actions summary {
+  color: #fff;
 }
 .message-actions summary::-webkit-details-marker {
   display: none;
 }
 .message-actions summary:hover,
 .message-actions[open] summary {
-  background: #00000012;
+  color: #625bd0;
+  background: #f0efff;
   opacity: 1;
+}
+.message-row.own .message-actions summary:hover,
+.message-row.own .message-actions[open] summary {
+  color: #fff;
+  background: #ffffff2e;
 }
 .message-actions summary:focus-visible {
   outline: 2px solid #a9a4ff;
   outline-offset: 2px;
   opacity: 1;
 }
-.message-menu-dots {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-.message-menu-dots i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
+.message-menu-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 .message-actions-menu {
   position: absolute;
@@ -635,6 +665,11 @@ button:disabled {
 }
 .message-bubble.is-editing,
 .message-row .message-bubble.is-editing {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "content"
+    "meta";
+  row-gap: 8px;
   width: min(560px, calc(100vw - 72px));
   max-width: calc(100vw - 56px);
   padding: 13px;
@@ -646,6 +681,12 @@ button:disabled {
 }
 .message-bubble.is-editing .message-actions {
   display: none;
+}
+@media (hover: none) {
+  .message-actions {
+    opacity: 0.85;
+    pointer-events: auto;
+  }
 }
 .typing-indicator {
   min-height: 22px;
@@ -713,18 +754,19 @@ button:disabled {
 .message-attachment {
   display: grid;
   gap: 7px;
-  min-width: 180px;
+  min-width: 0;
+  max-width: 100%;
 }
 .message-attachment img {
   display: block;
-  max-width: min(320px, 58vw);
+  width: min(320px, 100%);
   max-height: 360px;
   border-radius: 8px;
   object-fit: contain;
 }
 .message-attachment video {
   display: block;
-  width: min(360px, 58vw);
+  width: min(360px, 100%);
   max-height: 360px;
   border-radius: 8px;
 }
@@ -740,7 +782,8 @@ button:disabled {
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 10px;
-  min-width: min(240px, 58vw);
+  width: min(240px, 100%);
+  min-width: 0;
 }
 .document-attachment > span {
   font-size: 28px;
