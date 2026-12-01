@@ -21,6 +21,9 @@ export function errorHandler(error, _req, res, _next) {
       : 500;
   if (statusCode >= 500) console.error(error);
   res.status(statusCode).json({
-    message: statusCode >= 500 ? "Internal server error" : error.message,
+    message:
+      error.expose === true || statusCode < 500
+        ? error.message
+        : "Internal server error",
   });
 }

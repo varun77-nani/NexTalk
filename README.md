@@ -65,13 +65,13 @@ For Google Sign-In, add these backend variables:
 
 The service account JSON must be kept private and should never be pushed to GitHub.
 
-To enable authenticator-app two-factor authentication, set `TOTP_ENCRYPTION_KEY` in `server/.env`. Generate a private 32-byte key encoded as Base64 with:
+To enable authenticator-app two-factor authentication, set `TOTP_ENCRYPTION_KEY` in `server/.env` and in the backend's Render environment. Generate a unique, private 32-byte key encoded as Base64 with:
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 ```
 
-Keep this key backed up and unchanged: it encrypts TOTP secrets stored in MongoDB. Losing or rotating it prevents users from verifying their existing authenticator secrets.
+The output must decode from Base64 to exactly 32 bytes. Keep this key backed up and unchanged: it encrypts TOTP secrets stored in MongoDB. Losing or rotating it prevents users from verifying their existing authenticator secrets. Use a different key for each environment and never commit the generated value.
 
 Inside the `client` folder, create a `.env` file using the provided example. Add your Firebase web configuration and local Socket.IO URL.
 
@@ -138,9 +138,19 @@ Add this rewrite rule under Redirects/Rewrites:
 | Build Command | `npm install` |
 | Start Command | `npm start` |
 
-Configure the MongoDB, JWT, Firebase Admin and `CLIENT_URL` environment variables in Render. If using 2FA, also set the persistent `TOTP_ENCRYPTION_KEY` generated for the backend.
+Set these variables in the Render backend service's **Environment** settings:
 
-Set `NODE_ENV=production` so authentication cookies work correctly across the frontend and backend domains.
+| Variable | Requirement |
+|---|---|
+| `MONGO_URI` | Required; MongoDB connection string |
+| `JWT_SECRET` | Required; private random value of at least 32 characters |
+| `CLIENT_URL` | Required; allowed frontend origin(s), comma-separated if needed |
+| `NODE_ENV` | Set to `production` for secure cross-site authentication cookies |
+| `TOTP_ENCRYPTION_KEY` | Required for 2FA; unique Base64-encoded random 32-byte key generated with the command above |
+| `FIREBASE_PROJECT_ID` | Required for Google Sign-In |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Required for Google Sign-In; private Firebase Admin service-account JSON |
+
+Render supplies `PORT` to the backend automatically; do not hardcode it. After adding or changing environment variables, save the settings and redeploy/restart the backend. The server logs a warning if the TOTP key is missing or malformed, and the setup endpoint returns a specific configuration error without exposing any key material.
 
 After deploying the frontend, make sure its Render URL is included in the backend's `CLIENT_URL`.
 

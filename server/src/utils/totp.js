@@ -47,19 +47,42 @@ function decodeBase32(secret) {
   return Buffer.from(decoded);
 }
 
-function getEncryptionKey(value) {
-  if (!value) {
-    throw new ApiError(
-      503,
-      "Two-factor authentication is not configured on the server",
-    );
+function parseEncryptionKey(value) {
+  if (
+    typeof value !== "string" ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(value)
+  ) {
+    return null;
   }
   const key = Buffer.from(value, "base64");
   if (
     key.length !== 32 ||
     key.toString("base64").replace(/=+$/, "") !== value.replace(/=+$/, "")
   ) {
-    throw new ApiError(503, "The server two-factor encryption key is invalid");
+    return null;
+  }
+  return key;
+}
+
+export function isValidTotpEncryptionKey(value) {
+  return parseEncryptionKey(value) !== null;
+}
+
+function getEncryptionKey(value) {
+  if (typeof value !== "string" || !value) {
+    throw new ApiError(
+      503,
+      "Two-factor authentication is not configured. Set TOTP_ENCRYPTION_KEY to a Base64-encoded 32-byte key.",
+      { expose: true },
+    );
+  }
+  const key = parseEncryptionKey(value);
+  if (!key) {
+    throw new ApiError(
+      503,
+      "TOTP_ENCRYPTION_KEY must be a valid Base64-encoded 32-byte key.",
+      { expose: true },
+    );
   }
   return key;
 }

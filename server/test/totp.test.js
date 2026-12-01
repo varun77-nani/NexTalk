@@ -7,6 +7,7 @@ import {
   encryptTotpSecret,
   findTotpCounter,
   generateTotpCode,
+  isValidTotpEncryptionKey,
 } from "../src/utils/totp.js";
 
 const encryptionKey = Buffer.alloc(32, 0x2a).toString("base64");
@@ -53,8 +54,26 @@ test("encrypts TOTP secrets with authenticated encryption", () => {
   );
   assert.throws(
     () => encryptTotpSecret(rfcSecret, "not-a-32-byte-key"),
-    /encryption key is invalid/,
+    /TOTP_ENCRYPTION_KEY must be a valid Base64-encoded 32-byte key/,
   );
+  assert.throws(
+    () => encryptTotpSecret(rfcSecret, ""),
+    {
+      statusCode: 503,
+      expose: true,
+      message: /Set TOTP_ENCRYPTION_KEY/,
+    },
+  );
+});
+
+test("accepts only canonical Base64 keys that decode to exactly 32 bytes", () => {
+  assert.equal(isValidTotpEncryptionKey(encryptionKey), true);
+  assert.equal(isValidTotpEncryptionKey(encryptionKey.replace(/=+$/, "")), true);
+  assert.equal(isValidTotpEncryptionKey(undefined), false);
+  assert.equal(isValidTotpEncryptionKey("generate-a-private-32-byte-base64-key"), false);
+  assert.equal(isValidTotpEncryptionKey(Buffer.alloc(31).toString("base64")), false);
+  assert.equal(isValidTotpEncryptionKey(Buffer.alloc(33).toString("base64")), false);
+  assert.equal(isValidTotpEncryptionKey(`${encryptionKey} invalid`), false);
 });
 
 test("creates authenticator-compatible TOTP provisioning URIs", () => {
