@@ -789,6 +789,200 @@ button:disabled {
   border-color: #554dc2;
   background: #554dc2;
 }
+.two-factor-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+  border-top: 1px solid #edf0f5;
+  padding-top: 16px;
+}
+.two-factor-info {
+  min-width: 0;
+  flex: 1 1 190px;
+}
+.two-factor-info h3 {
+  margin: 0;
+  color: #273149;
+  font: 700 13px Manrope, sans-serif;
+}
+.two-factor-info p {
+  margin: 5px 0 0;
+  color: #858da0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.two-factor-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.two-factor-status {
+  border-radius: 999px;
+  padding: 5px 8px;
+  color: #687286;
+  background: #f0f2f7;
+  font-size: 10px;
+  font-weight: 700;
+}
+.two-factor-status.is-enabled {
+  color: #28714b;
+  background: #e8f7ef;
+}
+.two-factor-toggle,
+.two-factor-actions button {
+  min-height: 36px;
+  border: 1px solid #deddf3;
+  border-radius: 8px;
+  padding: 8px 11px;
+  color: #625bd0;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.two-factor-toggle:hover:not(:disabled),
+.two-factor-actions button:hover:not(:disabled) {
+  border-color: #c7c4ef;
+  background: #f7f6ff;
+}
+.two-factor-toggle:disabled,
+.two-factor-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.two-factor-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #b52e45;
+  font-size: 12px;
+}
+.two-factor-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: #17203370;
+}
+.two-factor-modal {
+  width: min(420px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  border-radius: 14px;
+  padding: 22px;
+  background: #fff;
+  box-shadow: 0 20px 60px #121a2d40;
+}
+.two-factor-modal > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.two-factor-modal h2 {
+  margin: 0;
+  color: #202335;
+  font: 700 17px Manrope, sans-serif;
+}
+.two-factor-modal header p {
+  margin: 6px 0 0;
+  color: #858da0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.two-factor-close {
+  flex: 0 0 auto;
+  border: 0;
+  padding: 0 4px;
+  color: #727c91;
+  background: transparent;
+  font-size: 24px;
+}
+.two-factor-qr {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  margin: 16px 0;
+  text-align: center;
+}
+.two-factor-qr img {
+  display: block;
+  width: min(220px, 100%);
+  height: auto;
+  border: 1px solid #edf0f5;
+  border-radius: 10px;
+  padding: 8px;
+}
+.two-factor-qr p {
+  margin: 0;
+  color: #687286;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.two-factor-qr code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+  padding: 7px 9px;
+  color: #4a43ae;
+  background: #f2f1ff;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.two-factor-modal form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.two-factor-modal form > label {
+  display: grid;
+  gap: 6px;
+  color: #606a80;
+  font-size: 12px;
+  font-weight: 600;
+}
+.two-factor-modal input {
+  width: 100%;
+  border: 1px solid #e4e8f0;
+  border-radius: 8px;
+  padding: 11px;
+  outline: none;
+  color: #202335;
+  font-size: 18px;
+  letter-spacing: 5px;
+  text-align: center;
+}
+.two-factor-modal input:focus {
+  border-color: #8178e9;
+  box-shadow: 0 0 0 3px #8178e922;
+}
+.two-factor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.two-factor-actions button[type="submit"] {
+  border-color: #6b63d9;
+  color: #fff;
+  background: #6b63d9;
+}
+.two-factor-actions button[type="submit"]:hover:not(:disabled) {
+  border-color: #554dc2;
+  background: #554dc2;
+}
+.auth-card button.auth-secondary-button {
+  margin-top: 0;
+  border: 1px solid #e3e3f2;
+  color: #606a80;
+  background: #fff;
+}
+.auth-card button.auth-secondary-button:hover:not(:disabled) {
+  background: #f8f9fc;
+}
 .group-details-form,
 .group-add-members {
   display: grid;

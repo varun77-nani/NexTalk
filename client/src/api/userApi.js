@@ -15,3 +15,12 @@ export async function uploadProfileAvatar(file, username) {
   });
   return data.user;
 }
+
+export const getTwoFactorStatus = async () =>
+  (await api.get("/auth/2fa")).data.twoFactor;
+export const beginTwoFactorSetup = async () =>
+  (await api.post("/auth/2fa/setup")).data;
+export const verifyTwoFactorSetup = async (code) =>
+  (await api.post("/auth/2fa/setup/verify", { code })).data;
+export const disableTwoFactor = async (code) =>
+  (await api.post("/auth/2fa/disable", { code })).data;

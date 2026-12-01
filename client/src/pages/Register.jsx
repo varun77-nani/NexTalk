@@ -35,8 +35,15 @@ export default function Register() {
     setBusy(true);
     setError("");
     try {
-      await googleLogin();
-      navigate("/");
+      const result = await googleLogin();
+      if (result.twoFactorRequired) {
+        navigate("/login", {
+          replace: true,
+          state: { twoFactorPending: true },
+        });
+      } else {
+        navigate("/");
+      }
     } catch (requestError) {
       if (
         !["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(

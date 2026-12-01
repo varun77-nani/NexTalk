@@ -35,4 +35,5 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || "development",
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID?.trim(),
   firebaseServiceAccountJson: process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim(),
+  totpEncryptionKey: process.env.TOTP_ENCRYPTION_KEY?.trim(),
 };

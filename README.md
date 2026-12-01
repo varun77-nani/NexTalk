@@ -10,7 +10,7 @@ The project has two separate parts: a React frontend and a Node.js backend. Both
 - **Backend:** Node.js, Express.js
 - **Database:** MongoDB, Mongoose
 - **Real-time:** Socket.IO
-- **Authentication:** JWT, HttpOnly cookies, Firebase Google Sign-In
+- **Authentication:** JWT, HttpOnly cookies, Firebase Google Sign-In, TOTP two-factor authentication
 - **File storage:** MongoDB GridFS for authenticated chat attachments and profile/group pictures
 
 ## Chat Features
@@ -64,6 +64,14 @@ For Google Sign-In, add these backend variables:
 - `FIREBASE_SERVICE_ACCOUNT_JSON`
 
 The service account JSON must be kept private and should never be pushed to GitHub.
+
+To enable authenticator-app two-factor authentication, set `TOTP_ENCRYPTION_KEY` in `server/.env`. Generate a private 32-byte key encoded as Base64 with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Keep this key backed up and unchanged: it encrypts TOTP secrets stored in MongoDB. Losing or rotating it prevents users from verifying their existing authenticator secrets.
 
 Inside the `client` folder, create a `.env` file using the provided example. Add your Firebase web configuration and local Socket.IO URL.
 
@@ -130,7 +138,7 @@ Add this rewrite rule under Redirects/Rewrites:
 | Build Command | `npm install` |
 | Start Command | `npm start` |
 
-Configure the MongoDB, JWT, Firebase Admin and `CLIENT_URL` environment variables in Render.
+Configure the MongoDB, JWT, Firebase Admin and `CLIENT_URL` environment variables in Render. If using 2FA, also set the persistent `TOTP_ENCRYPTION_KEY` generated for the backend.
 
 Set `NODE_ENV=production` so authentication cookies work correctly across the frontend and backend domains.
 
@@ -256,7 +264,9 @@ NexTalk uses JWT authentication with HttpOnly cookies. The same authentication i
 
 For production, cookies use `SameSite=None; Secure` to support communication between the separately hosted frontend and backend.
 
-Keep database credentials, JWT secrets and Firebase service account keys private. Never commit actual `.env` files or private credentials to GitHub.
+Authenticator-app 2FA uses 30-second, six-digit TOTP codes compatible with Google Authenticator and Microsoft Authenticator. TOTP secrets are encrypted at rest; the full session cookie is issued only after successful verification. Login challenges are short-lived, HttpOnly, one-time, and attempt-limited.
+
+Keep database credentials, JWT secrets, the TOTP encryption key and Firebase service account keys private. Never commit actual `.env` files or private credentials to GitHub.
 
 ## Tests
 

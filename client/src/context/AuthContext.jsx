@@ -31,9 +31,9 @@ export function AuthProvider({ children }) {
   }, [refreshUser]);
 
   const login = useCallback(async (credentials) => {
-    const nextUser = await authApi.login(credentials);
-    setUser(nextUser);
-    return nextUser;
+    const result = await authApi.login(credentials);
+    if (result.user) setUser(result.user);
+    return result;
   }, []);
   const signup = useCallback(async (details) => {
     const nextUser = await authApi.signup(details);
@@ -42,7 +42,12 @@ export function AuthProvider({ children }) {
   }, []);
   const googleLogin = useCallback(async () => {
     const idToken = await getGoogleIdToken();
-    const nextUser = await authApi.googleLogin(idToken);
+    const result = await authApi.googleLogin(idToken);
+    if (result.user) setUser(result.user);
+    return result;
+  }, []);
+  const verifyLoginTwoFactor = useCallback(async (code) => {
+    const nextUser = await authApi.verifyLoginTwoFactor(code);
     setUser(nextUser);
     return nextUser;
   }, []);
@@ -52,8 +57,26 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, signup, googleLogin, logout, refreshUser }),
-    [user, loading, login, signup, googleLogin, logout, refreshUser],
+    () => ({
+      user,
+      loading,
+      login,
+      signup,
+      googleLogin,
+      verifyLoginTwoFactor,
+      logout,
+      refreshUser,
+    }),
+    [
+      user,
+      loading,
+      login,
+      signup,
+      googleLogin,
+      verifyLoginTwoFactor,
+      logout,
+      refreshUser,
+    ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
