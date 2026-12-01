@@ -937,7 +937,7 @@ button:disabled {
 }
 .message-bubble {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-columns: minmax(2ch, 1fr) 36px;
   grid-template-areas:
     "content menu"
     "meta meta";
@@ -945,6 +945,8 @@ button:disabled {
   column-gap: 8px;
   row-gap: 5px;
   position: relative;
+  width: fit-content;
+  min-width: min(100%, calc(36px + 8px + 28px + 2ch));
   max-width: min(72%, 520px);
   padding: 11px 14px 8px;
   border-radius: 14px 14px 14px 4px;
