@@ -1,6 +1,7 @@
 import Avatar from "../common/Avatar.jsx";
 import { formatTime } from "../../utils/formatTime.js";
 import { useSocket } from "../../hooks/useSocket.js";
+import { useImagePreview } from "../../context/ImagePreviewContext.jsx";
 
 export default function ConversationItem({
   conversation,
@@ -9,6 +10,7 @@ export default function ConversationItem({
   onClick,
 }) {
   const { onlineUsers } = useSocket();
+  const { openImagePreview } = useImagePreview();
   const other = conversation.participants.find(
     (user) => user._id !== currentUserId,
   );
@@ -17,6 +19,9 @@ export default function ConversationItem({
   const title = conversation.isGroup
     ? conversation.groupName
     : other?.username || "Conversation";
+  const avatarUser = conversation.isGroup
+    ? { username: title, avatarUrl: conversation.groupAvatarUrl }
+    : other || { username: title };
   const lastMessagePreview = conversation.lastMessage?.deletedForEveryone
     ? "This message was deleted"
     : conversation.lastMessage?.content || "Start a conversation";
@@ -24,27 +29,33 @@ export default function ConversationItem({
     ? `${conversation.lastMessage.senderId.username}: ${lastMessagePreview}`
     : lastMessagePreview;
   return (
-    <button
+    <div
       className={`conversation-item ${active ? "active" : ""}`}
       onClick={onClick}
     >
-      <Avatar user={other || { username: title }} online={isOnline} />
-      <span className="conversation-copy">
-        <strong>{title}</strong>
-        <span>
-          {preview}
+      <Avatar
+        user={avatarUser}
+        online={isOnline}
+        onImageClick={openImagePreview}
+      />
+      <button type="button" className="conversation-item-open">
+        <span className="conversation-copy">
+          <strong>{title}</strong>
+          <span>
+            {preview}
+          </span>
         </span>
-      </span>
-      {conversation.unreadCount > 0 && (
-        <span className="unread-count" aria-label={`${conversation.unreadCount} unread messages`}>
-          {conversation.unreadCount}
-        </span>
-      )}
-      <time>
-        {formatTime(
-          conversation.lastMessage?.createdAt || conversation.updatedAt,
+        {conversation.unreadCount > 0 && (
+          <span className="unread-count" aria-label={`${conversation.unreadCount} unread messages`}>
+            {conversation.unreadCount}
+          </span>
         )}
-      </time>
-    </button>
+        <time>
+          {formatTime(
+            conversation.lastMessage?.createdAt || conversation.updatedAt,
+          )}
+        </time>
+      </button>
+    </div>
   );
 }

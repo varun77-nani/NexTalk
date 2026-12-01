@@ -5,6 +5,7 @@ import MessageInput from "./MessageInput.jsx";
 import MessageList from "./MessageList.jsx";
 import TypingIndicator from "./TypingIndicator.jsx";
 import { useSocket } from "../../hooks/useSocket.js";
+import { useImagePreview } from "../../context/ImagePreviewContext.jsx";
 import { useState } from "react";
 import GroupDetails from "./GroupDetails.jsx";
 
@@ -25,6 +26,7 @@ export default function ChatWindow({
 }) {
   const { user } = useAuth();
   const { onlineUsers } = useSocket();
+  const { openImagePreview } = useImagePreview();
   const [showGroupDetails, setShowGroupDetails] = useState(false);
   if (!conversation) {
     return (
@@ -38,12 +40,15 @@ export default function ChatWindow({
   const other = conversation.participants.find(
     (person) => person._id !== user._id,
   );
-  const typingPerson = conversation.participants.find(
-    (person) => person._id === typingUser,
-  );
   const title = conversation.isGroup
     ? conversation.groupName
     : other?.username || "Conversation";
+  const conversationAvatar = conversation.isGroup
+    ? { username: conversation.groupName, avatarUrl: conversation.groupAvatarUrl }
+    : other || { username: title };
+  const typingPerson = conversation.participants.find(
+    (person) => person._id === typingUser,
+  );
   const isOnline =
     !conversation.isGroup && Boolean(other && onlineUsers.includes(other._id));
   return (
@@ -52,7 +57,11 @@ export default function ChatWindow({
         <button className="chat-back-button" type="button" onClick={onBack}>
           Back
         </button>
-        <Avatar user={other || { username: title }} online={isOnline} />
+        <Avatar
+          user={conversationAvatar}
+          online={isOnline}
+          onImageClick={openImagePreview}
+        />
         <div>
           <strong>{title}</strong>
           <span>
@@ -73,6 +82,7 @@ export default function ChatWindow({
       </header>
       <MessageList
         messages={messages}
+        isGroup={conversation.isGroup}
         onEdit={onEdit}
         onDeleteForMe={onDeleteForMe}
         onDeleteForEveryone={onDeleteForEveryone}

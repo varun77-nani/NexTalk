@@ -16,7 +16,7 @@ function mergeMessages(current, items) {
 
 export function useChat() {
   const { socket } = useSocket();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [conversations, setConversations] = useState([]);
   const [activeConversation, setActiveConversation] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -133,6 +133,34 @@ export function useChat() {
       setConversations((current) => current.filter((item) => item._id !== conversationId));
       setActiveConversation((current) => current?._id === conversationId ? null : current);
     };
+    const onUserUpdated = (profile) => {
+      const updatePerson = (person) =>
+        idOf(person) === profile._id
+          ? { ...(typeof person === "object" ? person : {}), ...profile }
+          : person;
+      const updateConversation = (conversation) => ({
+        ...conversation,
+        participants: (conversation.participants || []).map(updatePerson),
+        groupAdmins: (conversation.groupAdmins || []).map(updatePerson),
+        lastMessage: conversation.lastMessage
+          ? { ...conversation.lastMessage, senderId: updatePerson(conversation.lastMessage.senderId) }
+          : conversation.lastMessage,
+      });
+      setConversations((current) => current.map(updateConversation));
+      setActiveConversation((current) =>
+        current && (current.participants || []).some((person) => idOf(person) === profile._id)
+          ? updateConversation(current)
+          : current,
+      );
+      setMessages((current) =>
+        current.map((message) =>
+          idOf(message.senderId) === profile._id
+            ? { ...message, senderId: updatePerson(message.senderId) }
+            : message,
+        ),
+      );
+      if (profile._id === user?._id) refreshUser();
+    };
     const onNewMessage = (message) => {
       const conversationId = idOf(message.conversationId);
       const senderId = idOf(message.senderId);
@@ -218,6 +246,7 @@ export function useChat() {
     socket.on("message:read", onMessageRead);
     socket.on("conversation:updated", onConversationUpdated);
     socket.on("conversation:removed", onConversationRemoved);
+    socket.on("user:updated", onUserUpdated);
     return () => {
       socket.off("message:new", onNewMessage);
       socket.off("message:updated", onMessageUpdated);
@@ -225,8 +254,9 @@ export function useChat() {
       socket.off("message:read", onMessageRead);
       socket.off("conversation:updated", onConversationUpdated);
       socket.off("conversation:removed", onConversationRemoved);
+      socket.off("user:updated", onUserUpdated);
     };
-  }, [activeConversation, conversations, loadConversations, socket, user]);
+  }, [activeConversation, conversations, loadConversations, refreshUser, socket, user]);
 
   const sendMessage = useCallback(
     (content) =>

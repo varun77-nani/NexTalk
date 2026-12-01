@@ -175,6 +175,19 @@ export async function updateGroupConversation(userId, conversationId, { name, de
   ]);
 }
 
+export async function updateGroupAvatar(userId, conversationId, avatarUrl) {
+  const conversation = await requireGroupAdmin(conversationId, userId);
+  if (typeof avatarUrl !== "string") {
+    throw new ApiError(400, "A valid group picture is required");
+  }
+  conversation.groupAvatarUrl = avatarUrl;
+  await conversation.save();
+  return conversation.populate([
+    { path: "participants", select: "username avatarUrl lastSeen" },
+    { path: "groupAdmins", select: "username" },
+  ]);
+}
+
 export async function addGroupMembers(userId, conversationId, memberIds) {
   const conversation = await requireGroupAdmin(conversationId, userId);
   if (!Array.isArray(memberIds) || memberIds.length < 1 || memberIds.length > 99) {

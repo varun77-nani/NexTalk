@@ -11,12 +11,13 @@ The project has two separate parts: a React frontend and a Node.js backend. Both
 - **Database:** MongoDB, Mongoose
 - **Real-time:** Socket.IO
 - **Authentication:** JWT, HttpOnly cookies, Firebase Google Sign-In
-- **File storage:** MongoDB GridFS for authenticated chat attachments
+- **File storage:** MongoDB GridFS for authenticated chat attachments and profile/group pictures
 
 ## Chat Features
 
 - One-to-one and group conversations with real-time messages.
-- Group admins can update group names and descriptions and add or remove members. Members can leave groups.
+- Group admins can update group names, descriptions, and pictures and add or remove members. Members can leave groups. Group messages show sender names and avatars.
+- Users can preview profile pictures by clicking them and edit their display name or picture from the chat sidebar; email addresses are view-only.
 - Unread message counts and latest-message previews are shown for direct and group conversations.
 - In-app previews appear for incoming messages. Browser notifications can be enabled from the chat sidebar.
 - Share images, videos, and documents (PDF, text, CSV, DOC, DOCX, XLSX, PPTX). Uploads are limited to 10 MB per file and checked against their filename, MIME type, and file signature. Images and videos preview inline; documents can be downloaded.
@@ -214,11 +215,14 @@ Both REST and Socket.IO message sending use the same `messageService.createMessa
 | POST | `/api/auth/logout` | Logout |
 | GET | `/api/auth/me` | Get current user |
 | GET | `/api/users` | Search users |
-| PATCH | `/api/users/me` | Update profile |
+| PATCH | `/api/users/me` | Update profile details or remove a profile picture |
+| PUT | `/api/users/me/avatar` | Upload a profile picture and update the display name |
 | GET | `/api/conversations` | Get conversations |
 | POST | `/api/conversations` | Create conversation |
 | POST | `/api/conversations/groups` | Create a group (creator becomes admin) |
 | PATCH | `/api/conversations/:conversationId/group` | Update group name or description (admin only) |
+| PUT | `/api/conversations/:conversationId/avatar` | Upload a group picture (admin only) |
+| DELETE | `/api/conversations/:conversationId/avatar` | Remove a group picture (admin only) |
 | POST | `/api/conversations/:conversationId/members` | Add group members (admin only) |
 | DELETE | `/api/conversations/:conversationId/members/:memberId` | Remove a member (admin only) or leave |
 | GET | `/api/messages/:conversationId` | Get messages |
@@ -243,6 +247,7 @@ Both REST and Socket.IO message sending use the same `messageService.createMessa
 - `presence:offline`
 - `message:error`
 - `conversation:updated`
+- `user:updated` (public profile fields for connected conversation members)
 - `conversation:removed`
 
 ## Authentication and Security

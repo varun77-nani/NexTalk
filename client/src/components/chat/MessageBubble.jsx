@@ -42,8 +42,7 @@ export default function MessageBubble({
   }
 
   return (
-    <div className={`message-row ${own ? "own" : ""}`}>
-      <div className={`message-bubble ${editing ? "is-editing" : ""}`}>
+    <div className={`message-bubble ${editing ? "is-editing" : ""}`}>
         <div className="message-content">
           {editing ? (
             <form className="message-edit-form" onSubmit={saveEdit}>
@@ -167,7 +166,6 @@ export default function MessageBubble({
             )}
           </div>
         </details>
-      </div>
     </div>
   );
 }

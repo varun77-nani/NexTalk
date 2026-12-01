@@ -8,6 +8,15 @@ export const createGroup = async (payload) =>
   (await api.post("/conversations/groups", payload)).data.conversation;
 export const updateGroup = async (conversationId, payload) =>
   (await api.patch(`/conversations/${conversationId}/group`, payload)).data.conversation;
+export const uploadGroupAvatar = async (conversationId, file) =>
+  (await api.put(`/conversations/${conversationId}/avatar`, file, {
+    headers: {
+      "Content-Type": file.type || "application/octet-stream",
+      "X-File-Name": encodeURIComponent(file.name),
+    },
+  })).data.conversation;
+export const removeGroupAvatar = async (conversationId) =>
+  (await api.delete(`/conversations/${conversationId}/avatar`)).data.conversation;
 export const addGroupMembers = async (conversationId, memberIds) =>
   (await api.post(`/conversations/${conversationId}/members`, { memberIds })).data.conversation;
 export const removeGroupMember = async (conversationId, memberId) =>

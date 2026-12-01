@@ -1,5 +1,7 @@
 import * as conversationService from "../services/conversationService.js";
 import * as messageService from "../services/messageService.js";
+import * as mediaService from "../services/mediaService.js";
+import ApiError from "../utils/ApiError.js";
 
 export async function getConversations(req, res) {
   res.json({
@@ -38,6 +40,57 @@ export async function updateGroup(req, res) {
     req.user.id,
     req.params.conversationId,
     req.body || {},
+  );
+  emitGroupUpdate(req, conversation);
+  res.json({ conversation });
+}
+
+export async function updateGroupAvatar(req, res) {
+  let filename;
+  try {
+    filename = decodeURIComponent(req.get("x-file-name") || "");
+  } catch {
+    throw new ApiError(400, "The filename is invalid");
+  }
+  const validated = mediaService.validateUpload({
+    buffer: req.body,
+    filename,
+    mimeType: req.get("content-type")?.split(";")[0],
+  });
+  if (validated.type !== "image") {
+    throw new ApiError(415, "Group pictures must be images");
+  }
+  const fileId = await mediaService.storeGroupAvatar({
+    buffer: req.body,
+    filename: validated.filename,
+    mimeType: validated.mimeType,
+    conversationId: req.params.conversationId,
+    uploaderId: req.user.id,
+  });
+  let conversation;
+  try {
+    conversation = await conversationService.updateGroupAvatar(
+      req.user.id,
+      req.params.conversationId,
+      fileId.toString(),
+    );
+  } catch (error) {
+    try {
+      await mediaService.deleteStoredFile(fileId);
+    } catch (cleanupError) {
+      console.error("Could not remove an unused group picture upload", cleanupError);
+    }
+    throw error;
+  }
+  emitGroupUpdate(req, conversation);
+  res.json({ conversation });
+}
+
+export async function removeGroupAvatar(req, res) {
+  const conversation = await conversationService.updateGroupAvatar(
+    req.user.id,
+    req.params.conversationId,
+    "",
   );
   emitGroupUpdate(req, conversation);
   res.json({ conversation });

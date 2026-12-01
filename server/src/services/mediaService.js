@@ -3,6 +3,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
+import User from "../models/User.js";
 import ApiError from "../utils/ApiError.js";
 
 const { GridFSBucket, ObjectId } = mongoose.mongo;
@@ -137,6 +138,7 @@ export async function storeUpload({
   const file = bucket().openUploadStream(filename, {
     contentType: mimeType,
     metadata: {
+      scope: "message",
       conversationId: new ObjectId(conversationId),
       uploaderId: new ObjectId(uploaderId),
       mimeType,
@@ -145,6 +147,55 @@ export async function storeUpload({
   });
   await pipeline(Readable.from([buffer]), file);
   return file.id;
+}
+
+async function storeAvatar({ buffer, filename, mimeType, metadata }) {
+  const file = bucket().openUploadStream(filename, {
+    contentType: mimeType,
+    metadata: { ...metadata, mimeType, size: buffer.length },
+  });
+  await pipeline(Readable.from([buffer]), file);
+  return file.id;
+}
+
+export async function storeUserAvatar({ buffer, filename, mimeType, userId }) {
+  return storeAvatar({
+    buffer,
+    filename,
+    mimeType,
+    metadata: { scope: "user-avatar", ownerId: new ObjectId(userId) },
+  });
+}
+
+export async function storeGroupAvatar({
+  buffer,
+  filename,
+  mimeType,
+  conversationId,
+  uploaderId,
+}) {
+  if (!mongoose.isValidObjectId(conversationId)) {
+    throw new ApiError(400, "Invalid conversation ID");
+  }
+  const conversation = await Conversation.findOne({
+    _id: conversationId,
+    isGroup: true,
+    participants: uploaderId,
+  }).select("groupAdmins");
+  if (!conversation) throw new ApiError(404, "Group not found");
+  if (!conversation.groupAdmins.some((adminId) => adminId.toString() === uploaderId.toString())) {
+    throw new ApiError(403, "Only group admins can manage this group");
+  }
+  return storeAvatar({
+    buffer,
+    filename,
+    mimeType,
+    metadata: {
+      scope: "group-avatar",
+      conversationId: new ObjectId(conversationId),
+      uploaderId: new ObjectId(uploaderId),
+    },
+  });
 }
 
 export async function deleteStoredFile(fileId) {
@@ -156,6 +207,24 @@ export async function openAuthorizedFile(fileId, userId) {
   const id = new ObjectId(fileId);
   const file = await bucket().find({ _id: id }).next();
   if (!file) throw new ApiError(404, "File not found");
+  if (file.metadata?.scope === "user-avatar") {
+    const isCurrentAvatar = await User.exists({
+      _id: file.metadata.ownerId,
+      avatarUrl: id.toString(),
+    });
+    if (!isCurrentAvatar) throw new ApiError(404, "File not found");
+    return { file, stream: bucket().openDownloadStream(id) };
+  }
+  if (file.metadata?.scope === "group-avatar") {
+    const isCurrentGroupAvatar = await Conversation.exists({
+      _id: file.metadata.conversationId,
+      isGroup: true,
+      participants: userId,
+      groupAvatarUrl: id.toString(),
+    });
+    if (!isCurrentGroupAvatar) throw new ApiError(404, "File not found");
+    return { file, stream: bucket().openDownloadStream(id) };
+  }
   const conversationId = file.metadata?.conversationId;
   if (
     !conversationId ||
